@@ -104,22 +104,23 @@ export default function BulbFacts({ bulb, copyable = false, status, className }:
     )
   }
 
-  const rows: [string, React.ReactNode][] = [
-    ...(status ? [[t('information.fields.status'), status] as [string, string]] : []),
-    [t('information.fields.ip'), copyValue(bulb.ip, 'ip')],
-    [t('information.fields.mac'), copyValue(formatMac(bulb.mac), 'mac')],
-    [t('information.fields.model'), bulb.moduleName || NONE],
-    [t('information.fields.firmware'), bulb.fwVersion || NONE],
-    [
-      t('information.fields.signal'),
-      bulb.online && signalLevel(bulb.rssi) ? (
-        <>
-          {signal} <span className="text-muted">· {bulb.rssi} dBm</span>
-        </>
-      ) : (
-        NONE
-      )
-    ]
+  const rows: { label: string; value: React.ReactNode }[] = [
+    ...(status ? [{ label: t('information.fields.status'), value: status }] : []),
+    { label: t('information.fields.ip'), value: copyValue(bulb.ip, 'ip') },
+    { label: t('information.fields.mac'), value: copyValue(formatMac(bulb.mac), 'mac') },
+    { label: t('information.fields.model'), value: bulb.moduleName || NONE },
+    { label: t('information.fields.firmware'), value: bulb.fwVersion || NONE },
+    {
+      label: t('information.fields.signal'),
+      value:
+        bulb.online && signalLevel(bulb.rssi) ? (
+          <>
+            {signal} <span className="text-muted">· {bulb.rssi} dBm</span>
+          </>
+        ) : (
+          NONE
+        )
+    }
   ]
 
   return (
@@ -129,7 +130,7 @@ export default function BulbFacts({ bulb, copyable = false, status, className }:
         className
       )}
     >
-      {rows.map(([label, value]) => (
+      {rows.map(({ label, value }) => (
         <div key={label} className="contents">
           <dt className="text-muted">{label}</dt>
           <dd className="min-w-0">{value}</dd>

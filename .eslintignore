@@ -1,8 +1,0 @@
-node_modules
-dist
-out
-src-tauri
-wizapp-tauri
-.gitignore
-testing
-promo

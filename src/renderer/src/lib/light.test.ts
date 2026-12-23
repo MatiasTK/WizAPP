@@ -1,4 +1,4 @@
-import { scenes } from 'src/renderer/utils/scenesInfo'
+import { scenes } from '../../utils/scenesInfo'
 import { describe, expect, it } from 'vitest'
 import { ACCENT_BACKGROUNDS, MIN_ACCENT_CONTRAST, accentPair, contrast } from './light'
 

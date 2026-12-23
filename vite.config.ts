@@ -1,12 +1,14 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import tsConfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig({
   root: 'src/renderer',
   clearScreen: false,
-  plugins: [react(), tsConfigPaths({ root: '../..' }), tailwindcss()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    tsconfigPaths: true
+  },
   server: {
     port: 5173,
     strictPort: true

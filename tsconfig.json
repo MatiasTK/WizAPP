@@ -12,17 +12,16 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "useDefineForClassFields": true,
-    "types": ["vite/client"],
-    "baseUrl": ".",
+    "types": ["vite/client", "node"],
     "paths": {
-      "@renderer/*": ["src/renderer/src/*"],
-      "@components/*": ["src/renderer/src/components/*"],
-      "@context/*": ["src/renderer/src/context/*"],
-      "@i18n/*": ["src/i18n/*"],
-      "@assets/*": ["src/renderer/src/assets/*"],
-      "@resources/*": ["resources/*"],
-      "@/types/*": ["src/renderer/src/types/*"],
-      "@pages/*": ["src/renderer/src/pages/*"]
+      "@renderer/*": ["./src/renderer/src/*"],
+      "@components/*": ["./src/renderer/src/components/*"],
+      "@context/*": ["./src/renderer/src/context/*"],
+      "@i18n/*": ["./src/i18n/*"],
+      "@assets/*": ["./src/renderer/src/assets/*"],
+      "@resources/*": ["./resources/*"],
+      "@/types/*": ["./src/renderer/src/types/*"],
+      "@pages/*": ["./src/renderer/src/pages/*"]
     }
   },
   "include": ["src/renderer", "src/i18n", "vite.config.ts"]

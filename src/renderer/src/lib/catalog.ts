@@ -3,7 +3,7 @@ import type { CustomColor } from '@renderer/bindings/CustomColor'
 import { useBulbStore } from '@renderer/context/BulbStore'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { scenes } from 'src/renderer/utils/scenesInfo'
+import { scenes } from '../../utils/scenesInfo'
 
 /** A built-in scene or a custom color, with its name in the current language. */
 export type CatalogEntry = {

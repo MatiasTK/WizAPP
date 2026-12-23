@@ -2,7 +2,7 @@
 //! electron-builder registers a per-user uninstall entry whose `DisplayName` is the
 //! product name ("WiZ APP"); the Tauri installer uses the same name under a different key.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LegacyInstall {
@@ -40,6 +40,7 @@ pub fn is_legacy_entry(display_name: &str, uninstall_string: &str, own_dir: Opti
 
 #[cfg(windows)]
 pub fn find_legacy_install() -> Option<LegacyInstall> {
+    use std::path::PathBuf;
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
