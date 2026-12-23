@@ -72,27 +72,30 @@ export default function Home() {
     navigate('/scenes')
   }
 
-  const orderAtStart = useRef('')
+  const [orderAtStart, setOrderAtStart] = useState('')
   const [orderNow, setOrderNow] = useState('')
   // The mode swaps the whole page: the focus goes to "Done" on the way in and back to "Sort".
+  const prevSorting = useRef(false)
   useEffect(() => {
-    if (!focusAfterSort.current) return
+    const changed = prevSorting.current !== sorting
+    prevSorting.current = sorting
+    if (!changed) return undefined
     const selector = sorting ? '[data-sort="done"]' : '[data-sort="start"]'
-    window.setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 0)
+    const timer = window.setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 0)
+    return () => window.clearTimeout(timer)
   }, [sorting])
-  const focusAfterSort = useRef(false)
 
   const handleStartSorting = () => {
-    focusAfterSort.current = true
-    orderAtStart.current = bulbs.map((b) => b.ip).join()
-    setOrderNow(orderAtStart.current)
+    const initial = bulbs.map((b) => b.ip).join()
+    setOrderAtStart(initial)
+    setOrderNow(initial)
     setSorting(true)
   }
 
   // Each move is saved as it happens; the toast only confirms that something changed.
   const handleDoneSorting = () => {
     setSorting(false)
-    if (orderNow !== orderAtStart.current) {
+    if (orderNow !== orderAtStart) {
       pushToast('toast.orderSaved', 'success')
     }
   }
@@ -105,8 +108,8 @@ export default function Home() {
       .toasts.filter((toast) => toast.message === 'sort.movedTo')
       .forEach((toast) => useBulbStore.getState().dismissToast(toast.id))
     pushToast('toast.orderRestored', 'info')
-    const ips = orderAtStart.current.split(',')
-    setOrderNow(orderAtStart.current)
+    const ips = orderAtStart.split(',')
+    setOrderNow(orderAtStart)
     void setBulbsOrder(ips)
   }
 
@@ -120,7 +123,7 @@ export default function Home() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault()
         event.stopPropagation()
-        if (orderNow !== orderAtStart.current) handleUndoSorting()
+        if (orderNow !== orderAtStart) handleUndoSorting()
       }
     }
     // Capture phase: a dialog closing on the same Esc has not lowered `depth` yet.
@@ -130,13 +133,21 @@ export default function Home() {
 
   // The quick search can ask this page to open "add a bulb" or the sort mode.
   const { state: intent } = useLocation() as { state: { intent?: string } | null }
+  const [handledIntent, setHandledIntent] = useState<typeof intent>(null)
+  if (intent !== handledIntent) {
+    setHandledIntent(intent)
+    if (intent?.intent === 'add') setAddOpen(true)
+    if (intent?.intent === 'sort' && bulbs.length > 1) {
+      const initial = bulbs.map((b) => b.ip).join()
+      setOrderAtStart(initial)
+      setOrderNow(initial)
+      setSorting(true)
+    }
+  }
   useEffect(() => {
     if (!intent?.intent) return
-    if (intent.intent === 'add') setAddOpen(true)
-    if (intent.intent === 'sort' && bulbs.length > 1) handleStartSorting()
     navigate('.', { replace: true, state: null })
-    // Only a new intent matters, not the handlers it calls.
-  }, [intent])
+  }, [intent, navigate])
 
   const renderEmpty = () => {
     if (isDiscovering) {
@@ -230,7 +241,7 @@ export default function Home() {
         subtitle={t('home.sortHint')}
         actions={
           <>
-            <Button disabled={orderNow === orderAtStart.current} onClick={handleUndoSorting}>
+            <Button disabled={orderNow === orderAtStart} onClick={handleUndoSorting}>
               <LuUndo2 size={15} aria-hidden />
               {t('common.undo')}
             </Button>

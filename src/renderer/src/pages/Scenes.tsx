@@ -111,27 +111,30 @@ export default function Scenes() {
           ? t('scenes.moreScenes')
           : t('scenes.allScenes')
 
-  const orderAtStart = useRef('')
+  const [orderAtStart, setOrderAtStart] = useState('')
   const [orderNow, setOrderNow] = useState('')
   // Like the bulbs sort mode: the focus goes to "Done" on the way in and back to "Sort".
-  const focusAfterSort = useRef(false)
+  const prevSorting = useRef(false)
   useEffect(() => {
-    if (!focusAfterSort.current) return
+    const changed = prevSorting.current !== sortingFavorites
+    prevSorting.current = sortingFavorites
+    if (!changed) return undefined
     const selector = sortingFavorites ? '[data-sort="done"]' : '[data-sort="start"]'
-    window.setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 0)
+    const timer = window.setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 0)
+    return () => window.clearTimeout(timer)
   }, [sortingFavorites])
 
   const handleStartSorting = () => {
-    focusAfterSort.current = true
-    orderAtStart.current = favorites.map((f) => f.id).join()
-    setOrderNow(orderAtStart.current)
+    const initial = favorites.map((f) => f.id).join()
+    setOrderAtStart(initial)
+    setOrderNow(initial)
     setSortingFavorites(true)
   }
 
   // Each move is saved as it happens; the toast only confirms that something changed.
   const handleDoneSorting = () => {
     setSortingFavorites(false)
-    if (orderNow !== orderAtStart.current) {
+    if (orderNow !== orderAtStart) {
       pushToast('toast.orderSaved', 'success')
     }
   }
@@ -143,8 +146,8 @@ export default function Scenes() {
       .toasts.filter((toast) => toast.message === 'sort.movedTo')
       .forEach((toast) => useBulbStore.getState().dismissToast(toast.id))
     pushToast('toast.orderRestored', 'info')
-    setOrderNow(orderAtStart.current)
-    void setFavoriteColorsOrder(orderAtStart.current.split(',').map(Number))
+    setOrderNow(orderAtStart)
+    void setFavoriteColorsOrder(orderAtStart.split(',').map(Number))
   }
 
   useEffect(() => {
@@ -156,7 +159,7 @@ export default function Scenes() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault()
         event.stopPropagation()
-        if (orderNow !== orderAtStart.current) handleUndoSorting()
+        if (orderNow !== orderAtStart) handleUndoSorting()
       }
     }
     // Capture phase: a dialog closing on the same Esc has not lowered `depth` yet.
@@ -165,9 +168,18 @@ export default function Scenes() {
   })
 
   const { state: intent } = useLocation() as { state: { intent?: string } | null }
-  useEffect(() => {
+  const [handledIntent, setHandledIntent] = useState<typeof intent>(null)
+  if (intent !== handledIntent) {
+    setHandledIntent(intent)
     if (intent?.intent === 'newColor') setColorDialog({ open: true })
-    if (intent?.intent === 'sortFavorites' && favorites.length > 1) handleStartSorting()
+    if (intent?.intent === 'sortFavorites' && favorites.length > 1) {
+      const initial = favorites.map((f) => f.id).join()
+      setOrderAtStart(initial)
+      setOrderNow(initial)
+      setSortingFavorites(true)
+    }
+  }
+  useEffect(() => {
     if (!intent?.intent) return
     navigate('.', { replace: true, state: null })
   }, [intent, navigate])
@@ -412,9 +424,10 @@ export default function Scenes() {
             aria-label={t('scenes.groups')}
             value={group}
             onValueChange={setGroup}
-            segments={GROUPS.map(
-              (g): Segment<SceneGroup> => ({ value: g.value, label: t(g.label) })
-            )}
+            segments={GROUPS.map((g): Segment<SceneGroup> => ({
+              value: g.value,
+              label: t(g.label)
+            }))}
           />
         </div>
       )}
@@ -426,11 +439,7 @@ export default function Scenes() {
               {t('scenes.favorites')}
             </h2>
             {sortingFavorites && (
-              <Button
-                size="dense"
-                disabled={orderNow === orderAtStart.current}
-                onClick={handleUndoSorting}
-              >
+              <Button size="dense" disabled={orderNow === orderAtStart} onClick={handleUndoSorting}>
                 <LuUndo2 size={14} aria-hidden />
                 {t('common.undo')}
               </Button>

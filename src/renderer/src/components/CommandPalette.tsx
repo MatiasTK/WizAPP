@@ -82,14 +82,15 @@ function Palette({ onClose, onOpenSettings, onOpenHelp }: PaletteProps) {
   const settings = useBulbStore((s) => s.settings)
 
   const pushToast = useBulbStore((s) => s.pushToast)
-  // The palette closes and the change may happen to a bulb that is not on screen: say what it did.
-  const confirm = (key: string, params: Record<string, string | number>) =>
-    pushToast(key, 'success', params)
 
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
 
   const results = useMemo(() => {
+    // The palette closes and the change may happen to a bulb that is not on screen: say what it did.
+    const confirm = (key: string, params: Record<string, string | number>) =>
+      pushToast(key, 'success', params)
+
     // Every word has to appear, in any order: "brillo living" finds Living room's brightness.
     // "%" splits too, so "30%" reads as "30" like the label's "30 %".
     const words = normalizeText(query)

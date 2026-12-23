@@ -1,7 +1,7 @@
-import { useRef } from 'react'
+import { setPendingMenuTrigger } from '@components/ui/Dialog'
 import * as RadixMenu from '@radix-ui/react-dropdown-menu'
 import { cn } from '@renderer/lib/cn'
-import type { ReactElement, ReactNode } from 'react'
+import { useRef, type ReactElement, type ReactNode } from 'react'
 
 export type MenuItem = {
   label: string
@@ -52,6 +52,7 @@ export default function Menu({ trigger, items, align = 'end' }: MenuProps) {
               disabled={item.disabled}
               onSelect={() => {
                 picked.current = true
+                setPendingMenuTrigger(opener.current)
                 item.onSelect()
               }}
               className={cn(

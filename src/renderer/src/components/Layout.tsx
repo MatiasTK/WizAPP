@@ -32,10 +32,17 @@ export default function Layout() {
   // The window starts hidden; show it once the first state and the fonts are in. A hidden
   // webview does not run requestAnimationFrame, so a short timer stands in for "painted".
   useEffect(() => {
-    if (!isReady) return
+    if (!isReady) return undefined
+    let cancelled = false
+    let timer: number | undefined
     void (document.fonts?.ready ?? Promise.resolve()).then(() => {
-      window.setTimeout(() => void api.showWindow(), 50)
+      if (cancelled) return
+      timer = window.setTimeout(() => void api.showWindow(), 50)
     })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [isReady])
 
   // Once: closing the window does not quit the app, which people only find out by surprise.
@@ -70,6 +77,7 @@ export default function Layout() {
 
   // Ctrl+Z undoes the last action whose toast offers "Undo", outside text fields.
   useEffect(() => {
+    let focusTimer: number | undefined
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
       const target = event.target
@@ -83,7 +91,8 @@ export default function Layout() {
       dismissToast(last.id)
       last.undo?.()
       // Undoing may unmount what had the focus; never leave it on <body>.
-      window.setTimeout(() => {
+      window.clearTimeout(focusTimer)
+      focusTimer = window.setTimeout(() => {
         if (document.activeElement !== document.body) return
         ;(last.origin?.isConnected
           ? last.origin
@@ -92,7 +101,10 @@ export default function Layout() {
       }, 100)
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.clearTimeout(focusTimer)
+    }
   }, [])
 
   // Ctrl+K opens the quick search, unless another dialog is already open.

@@ -2,7 +2,7 @@ import IconButton from '@components/ui/IconButton'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { useOverlayStore } from '@renderer/context/OverlayStore'
 import { cn } from '@renderer/lib/cn'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuX } from 'react-icons/lu'
 
@@ -26,6 +26,16 @@ export const useModalOpen = (active = true) => {
   }, [active])
 }
 
+let pendingMenuTrigger: HTMLElement | null = null
+
+/** Records the menu trigger when a menu item is picked, in case it opens a dialog. */
+export const setPendingMenuTrigger = (trigger: HTMLElement | null) => {
+  pendingMenuTrigger = trigger
+  window.setTimeout(() => {
+    if (pendingMenuTrigger === trigger) pendingMenuTrigger = null
+  }, 0)
+}
+
 /**
  * Radix only returns focus to a `Dialog.Trigger`, but ours are opened from state (buttons,
  * menu items, shortcuts). This remembers what had the focus when `open` turned true and
@@ -35,15 +45,19 @@ export const useReturnFocus = (open: boolean) => {
   const target = useRef<HTMLElement | null>(null)
   const wasOpen = useRef(false)
 
-  if (open && !wasOpen.current) {
-    // A dialog opened from a menu item: the item is about to disappear, the menu's
-    // trigger is the sensible place to come back to.
-    const menuTrigger = document.querySelector<HTMLElement>(
-      '[aria-haspopup="menu"][aria-expanded="true"]'
-    )
-    target.current = menuTrigger ?? (document.activeElement as HTMLElement | null)
-  }
-  wasOpen.current = open
+  // Runs before Radix FocusScope's useEffect moves focus inside the dialog.
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) {
+      // A dialog opened from a menu item: the item is about to disappear, the menu's
+      // trigger is the sensible place to come back to.
+      const menuTrigger =
+        pendingMenuTrigger ??
+        document.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]')
+      pendingMenuTrigger = null
+      target.current = menuTrigger ?? (document.activeElement as HTMLElement | null)
+    }
+    wasOpen.current = open
+  }, [open])
 
   return (event: Event) => {
     event.preventDefault()
